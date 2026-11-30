@@ -53,14 +53,16 @@ So the machinery exists to: collect sign-ups, suggest teams, introduce them fast
 | `index.html` | Home page. Its job is to get someone signing up, and to link to every other page. |
 | `questions.html` | Research questions (reads the questions database) |
 | `projects.html` | Current projects (typed directly into the page) |
-| `guide.html` | "Helpful guide to start your project": five steps, including where to find funding |
+| `guide.html` | Research Guide: four steps, including where to find funding |
 | `research.html` | Weekly research updates (reads `data/research-updates.json`). Not in the menu: the job runs in the background. |
 | `completed.html` | Completed projects: the list, and each project's own page with comments (`completed.html?p=` number) |
 | `forum.html` | The forum: thread list, starting a thread, and each thread's page with replies (`forum.html?t=` number) |
 | `forum.js`, `community.css` | Shared comment code and styling for the completed projects and forum pages |
 | `check.html` | Check your idea (calls the idea checker) |
 | `login.html` | Sign up or sign in |
-| `account.html` | The sign-up form, your team, sharing a completed project |
+| `account.html` | The sign-up form (including the optional "only people at my university" box, confirmed with a code) and your team |
+| `share.html` | Share your research: send a completed project for review, and see or delete the ones you've shared |
+| `nav.css`, `nav.js` | The top bar on every page. When someone is signed in, `nav.js` changes "Sign up" to "Your account" and adds "Share your research". |
 | `admin.html` | Organiser page: review shared projects, remove forum posts and comments, unlist projects, manage teams, see people. Only works for admins. |
 | `privacy.html` | Privacy notice |
 | `404.html` | Page not found |
@@ -78,7 +80,7 @@ So the machinery exists to: collect sign-ups, suggest teams, introduce them fast
 5. An organiser runs the weekly routine (below): **Suggest teams**, approves the sensible ones, and runs **Create intro emails**. This drafts one email per team in ea.cambr's Gmail, marks the people "Matched", lists the team on the questions page, and adds the team to its members' account pages.
 6. Once weekly check-ins are on, matched people get a check-in every Monday. Their answers update People automatically. Asking to be rematched puts them back in the pool; choosing to leave removes them.
 7. No reply for 14 days adds a nudge to the next email. After 21 days they're marked "Inactive" and left out of matching. People still waiting get one "still interested?" email at 14 days.
-8. When a team finishes, someone shares the project from their account page. An organiser lists it and it appears on `completed.html`, where signed-in people can comment.
+8. When a team finishes, someone shares the project on `share.html` ("Share your research", in the top bar once they're signed in). An organiser lists it and it appears on `completed.html`, where signed-in people can comment.
 
 People statuses in the People tab: **Waiting, Proposed, Matched, Rematch requested, Inactive, Left.**
 
@@ -117,7 +119,7 @@ In the matching spreadsheet, use the **Matching** menu:
 4. **3. Create intro emails for approved teams.** Then open ea.cambr's Gmail **Drafts**, read each intro and send it.
 5. Look at **Needs attention** and follow up.
 
-How teams are suggested: grouped by question (own questions by first area of interest); everyone must share at least one free time slot and a compatible way of meeting; anyone who asked for a similar level is only placed with the same level; whoever has waited longest is placed first; teams aim for 3 people (2 to 4); people who asked to be rematched are never put back with previous teammates.
+How teams are suggested: grouped by question (own questions by first area of interest); everyone must share at least one free time slot and a compatible way of meeting; anyone who asked for a similar level is only placed with the same level; whoever has waited longest is placed first; teams aim for 3 people (2 to 4); people who asked to be rematched are never put back with previous teammates; anyone who ticked "only people at my university" is only placed with people whose confirmed university email has the same ending (for example `cam.ac.uk`).
 
 ### 4. Turn weekly check-ins on (or off)
 
@@ -227,7 +229,7 @@ Supabase is retiring its older "legacy" keys in early 2027. Nothing here uses th
 ## Limits to know about
 
 1. **Sign-in emails:** Supabase allows 25 an hour (Authentication > Rate limits), and Resend's free plan allows 100 a day and 3,000 a month. A big publicity push could hit these; if so, raise the Supabase limit and consider Resend's paid plan.
-2. **Check-in and intro emails** come from ea.cambr's Gmail, which can email about 100 people a day from scripts.
+2. **Check-in, intro and university-code emails** come from ea.cambr's Gmail (the codes are sent by `sendUniversityCodes` in the matching script, every minute), which can email about 100 people a day from scripts.
 3. **Supabase free plan** pauses a project after a week without activity. The keep-alive job prevents this. If the site says accounts aren't working, open the Supabase dashboard and click **Restore**.
 4. **Google's published copy** of the questions sheet refreshes every few minutes, so sheet edits take up to about five minutes to show on the site.
 5. **Gemini's free tier** is sometimes overloaded. The research job now sends papers in batches of 40 and tries a second model, so one slow request no longer sinks the whole week.

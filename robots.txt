@@ -2,5 +2,6 @@ User-agent: *
 Disallow: /login.html
 Disallow: /account.html
 Disallow: /admin.html
+Disallow: /share.html
 
 Sitemap: https://aisafetyresearch.co.uk/sitemap.xml

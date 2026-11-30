@@ -26,9 +26,10 @@
 <script src="supabase-config.js"></script>
 <script src="auth.js"></script>
 <link rel="stylesheet" href="nav.css">
+<script src="nav.js" defer></script>
 </head>
 <body>
-<nav class="wrap streak-nav" aria-label="Site"><svg class="streak" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><defs><filter id="rough-nav" x="-5%" y="-40%" width="110%" height="180%"><feTurbulence type="fractalNoise" baseFrequency="0.004 0.08" numOctaves="2" seed="4" result="edge"/><feDisplacementMap in="SourceGraphic" in2="edge" scale="14" xChannelSelector="R" yChannelSelector="G" result="shape"/></filter></defs><path fill="currentColor" filter="url(#rough-nav)" d="M4 14 C 300 6, 700 4, 996 10 L 994 90 C 700 96, 300 98, 8 92 Z"/></svg><div class="links"><a href="index.html">Home</a><a href="questions.html">Questions</a><a href="check.html">Check your idea</a><a href="projects.html">Current projects</a><a href="guide.html">Guide</a><a href="completed.html">Completed projects</a><a href="forum.html">Forum</a><a href="login.html" aria-current="page">Sign up</a></div></nav>
+<nav class="wrap streak-nav" aria-label="Site"><svg class="streak" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><defs><filter id="rough-nav" x="-5%" y="-40%" width="110%" height="180%"><feTurbulence type="fractalNoise" baseFrequency="0.004 0.08" numOctaves="2" seed="4" result="edge"/><feDisplacementMap in="SourceGraphic" in2="edge" scale="14" xChannelSelector="R" yChannelSelector="G" result="shape"/></filter></defs><path fill="currentColor" filter="url(#rough-nav)" d="M4 14 C 300 6, 700 4, 996 10 L 994 90 C 700 96, 300 98, 8 92 Z"/></svg><div class="links"><a href="index.html">Home</a><a href="questions.html">Questions</a><a href="check.html">Check your idea</a><a href="projects.html">Current projects</a><a href="guide.html">Research Guide</a><a href="completed.html">Completed projects</a><a href="forum.html">Forum</a><a href="login.html" aria-current="page">Sign up</a></div></nav>
 <header class="wrap page-head">
   <h1>Your account</h1>
   <p class="lede" id="who">Loading…</p>
@@ -49,8 +50,31 @@
         <label><input type="radio" name="vis" value="anonymous"> No, keep me anonymous</label>
       </fieldset>
 
-      <label for="university">University (optional)</label>
-      <input type="text" id="university">
+      <fieldset class="radios" id="uni-box">
+        <legend>Only match me with people at my university (optional)</legend>
+        <p class="hint">Leave this unticked to be matched with anyone, which is usually quicker. If you tick it, we’ll confirm your university email with a code and only team you with people from the same university.</p>
+        <label><input type="checkbox" id="same_uni"> Yes, only people at my university</label>
+        <div id="uni-verify" hidden>
+          <p class="msg" id="uni-done" hidden></p>
+          <div id="uni-signin" hidden>
+            <p class="hint">You signed in with a university email, so it’s already confirmed.</p>
+            <button type="button" class="quiet" id="uni-use-signin"></button>
+            <p class="hint"><button type="button" class="link" id="uni-other">Use a different university email</button></p>
+          </div>
+          <div id="uni-step1" hidden>
+            <label for="uni_email">University email</label>
+            <input type="email" id="uni_email" autocomplete="off" placeholder="you@cam.ac.uk">
+            <button type="button" class="quiet" id="uni-send">Email me a code</button>
+          </div>
+          <div id="uni-step2" hidden>
+            <label for="uni_code">Code from that email</label>
+            <input type="text" id="uni_code" inputmode="numeric" autocomplete="one-time-code" maxlength="10">
+            <p class="hint">It can take a minute or two to arrive. Check your junk folder too.</p>
+            <button type="button" class="quiet" id="uni-confirm">Confirm</button>
+          </div>
+          <div id="uni-status" aria-live="polite"></div>
+        </div>
+      </fieldset>
 
       <fieldset class="radios">
         <legend>How much AI safety experience do you have?</legend>
@@ -176,40 +200,13 @@
     <div id="teams"></div>
   </section>
 
-  <section class="card" id="share">
-    <h2>Share a completed project</h2>
-    <p class="hint">Finished a project? Share it so others can read it and comment on it. A write-up, blog post, paper, notebook or code repository all count, including projects that didn’t find what you hoped. We read it before it’s listed on <a href="completed.html">Completed projects</a>, and email you when it is.</p>
-    <form id="post-form">
-      <label for="title">Title</label>
-      <input type="text" id="title" maxlength="200" required>
-      <label for="link">Link to your work</label>
-      <input type="url" id="link" placeholder="https://">
-      <p class="hint">Make sure anyone with the link can view it.</p>
-      <label for="body">What did you do and find?</label>
-      <textarea id="body" required></textarea>
-      <p class="hint">Two to five sentences is plenty. This is shown on the site.</p>
-      <label for="coauthors">Other authors (optional)</label>
-      <input type="text" id="coauthors" placeholder="Names as they should appear">
-      <p class="hint">Please check they’re happy to be named. You’re shown as the name you chose above.</p>
-      <label for="team">Which team was it? (optional)</label>
-      <select id="team"><option value="">No team</option></select>
-      <button type="submit">Send for review</button>
-    </form>
-    <div id="post-status" aria-live="polite"></div>
-  </section>
-
-  <section class="card">
-    <h2>Your projects</h2>
-    <ul class="list" id="posts"></ul>
-  </section>
-
   <section class="card">
     <h2>Account</h2>
     <div class="row">
       <button class="quiet" id="signout">Sign out</button>
       <button class="danger" id="delete">Delete my account</button>
     </div>
-    <p class="hint">Deleting your account removes your profile, posts and activity record. It can’t be undone.</p>
+    <p class="hint">Deleting your account removes your profile, posts and activity record. It can’t be undone. Your shared projects are on <a href="share.html">Share your research</a>.</p>
   </section>
 </main>
 <script>
@@ -225,7 +222,6 @@
   var db = asr.client, uid = session.user.id, esc = asr.esc;
   document.getElementById("who").textContent = "Signed in as " + session.user.email;
 
-  var STATUS = { "private": "Only you can see this", submitted: "Waiting for review", published: "Listed on Completed projects", rejected: "Not listed" };
 
   var QUESTIONS_CSV = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ6_xOYEMg6qJRN7T0YQmxfVTwmA0s_-nVtD2c-uUv3pwshbpK7qbWv1ctTJPyZ3a-x8OeogAh5tSyj/pub?gid=0&single=true&output=csv";
   var ANY = "Any question in my areas", OWN = "My own question (describe below)";
@@ -283,10 +279,10 @@
 
   function showComplete(done) {
     document.querySelectorAll(".after-signup").forEach(function (el) { el.hidden = !done; });
-    document.getElementById("details-title").textContent = done ? "Your sign-up" : "Finish signing up";
+    document.getElementById("details-title").textContent = done ? "Your sign-up" : "Sign up";
     document.getElementById("details-intro").textContent = done
       ? "This is what we use to match you. You can change it at any time. If you’ve already been matched, changing it won’t move you to a new team; tell us in a check-in instead."
-      : "One more step: tell us what you’d like to work on and when you’re free, and we’ll match you with a team. It takes about three minutes.";
+      : "Tell us what you’d like to work on and when you’re free, and we’ll match you with a team. This should take about 5 minutes.";
     document.getElementById("save").textContent = done ? "Save changes" : "Join matching";
     document.getElementById("privacy").closest("label").hidden = !!done;
   }
@@ -296,7 +292,8 @@
     if (r.error) return;
     var p = profile = r.data;
     document.getElementById("full_name").value = p.full_name || "";
-    document.getElementById("university").value = p.university || "";
+    document.getElementById("same_uni").checked = !!p.same_university_only;
+    showUni();
     document.getElementById("own_question").value = p.own_question || "";
     document.getElementById("notes").value = p.notes || "";
     document.getElementById("recommend").checked = !!p.recommend_opt_in;
@@ -316,31 +313,72 @@
 
   async function loadTeams() {
     var m = await db.from("team_members").select("team_id").eq("user_id", uid);
-    var box = document.getElementById("teams"), sel = document.getElementById("team");
+    var box = document.getElementById("teams");
     var ids = (m.data || []).map(function (x) { return x.team_id; });
     if (!ids.length) { box.innerHTML = "<p>You haven’t been added to a team yet. Once we match you, your team will show here.</p>"; return; }
     var t = await db.from("teams").select("*").in("id", ids);
     box.innerHTML = '<ul class="list">' + (t.data || []).map(function (x) {
       return "<li><strong>" + esc(x.name) + "</strong>" + (x.question_id ? ' <span class="meta">working on <a href="questions.html">' + esc(x.question_id) + "</a></span>" : "") + '<div class="meta">' + (x.status === "active" ? "Active" : "Finished") + "</div></li>";
-    }).join("") + "</ul>";
-    (t.data || []).forEach(function (x) { var o = document.createElement("option"); o.value = x.id; o.textContent = x.name; sel.appendChild(o); });
-  }
-
-  async function loadPosts() {
-    var r = await db.from("posts").select("*").eq("user_id", uid).order("created_at", { ascending: false });
-    var ul = document.getElementById("posts");
-    if (!r.data || !r.data.length) { ul.innerHTML = "<li>You haven’t shared a project yet.</li>"; return; }
-    ul.innerHTML = r.data.map(function (p) {
-      var listed = p.status === "published" && p.kind === "write-up";
-      return "<li><strong>" + (listed ? '<a href="completed.html?p=' + p.id + '">' : "") + esc(p.title || (p.kind === "check-in" ? "Check-in" : "Untitled project")) + (listed ? "</a>" : "") + "</strong>" +
-        '<div class="meta">' + (p.kind === "check-in" ? "Old check-in, " : "") + new Date(p.created_at).toLocaleDateString("en-GB") + ". " + STATUS[p.status] + "</div>" +
-        "<p>" + esc(p.body).slice(0, 400) + "</p>" +
-        '<button class="quiet" data-del="' + p.id + '">' + (listed ? "Remove from the site" : "Delete") + "</button></li>";
-    }).join("");
+    }).join("") + "</ul>" + '<p><a class="secondary" href="share.html">Finished? Share your research</a></p>';
   }
 
   function picked(name) { var el = document.querySelector('input[name="' + name + '"]:checked'); return el ? el.value : ""; }
   function all(name) { return [].map.call(document.querySelectorAll('input[name="' + name + '"]:checked'), function (el) { return el.value; }); }
+
+  // Optional: only match with people at the same university, with the university email confirmed by a code.
+  var UNI = /^[^@\s]+@[^@\s]+\.(ac|edu)(\.[a-z]{2})?$/i;
+  function uniSay(t) { document.getElementById("uni-status").innerHTML = t ? '<p class="msg">' + t + "</p>" : ""; }
+  function showUni(forceOther) {
+    var on = document.getElementById("same_uni").checked;
+    var done = profile && profile.university_verified_at && profile.university_email;
+    var signinUni = UNI.test(session.user.email || "");
+    document.getElementById("uni-verify").hidden = !on;
+    document.getElementById("uni-done").hidden = !(on && done && !forceOther);
+    if (done) document.getElementById("uni-done").innerHTML = "Confirmed: <strong>" + esc(profile.university_email) + '</strong>. <button type="button" class="link" id="uni-change">Change</button>';
+    var asking = on && (!done || forceOther);
+    document.getElementById("uni-signin").hidden = !(asking && signinUni && !forceOther);
+    document.getElementById("uni-use-signin").textContent = "Use " + session.user.email;
+    document.getElementById("uni-step1").hidden = !(asking && (!signinUni || forceOther));
+    document.getElementById("uni-step2").hidden = true;
+    uniSay("");
+  }
+  document.getElementById("same_uni").addEventListener("change", function () { showUni(false); });
+  document.getElementById("uni-box").addEventListener("click", function (e) {
+    if (e.target.id === "uni-change" || e.target.id === "uni-other") showUni(true);
+  });
+  async function uniResult(r) {
+    var out = r.data || {};
+    if (r.error || !out.ok) { uniSay(esc((out && out.message) || (r.error && r.error.message) || "Something went wrong.")); return false; }
+    return out;
+  }
+  // Enter in these boxes shouldn't send the whole form.
+  [["uni_email", "uni-send"], ["uni_code", "uni-confirm"]].forEach(function (x) {
+    document.getElementById(x[0]).addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { e.preventDefault(); document.getElementById(x[1]).click(); }
+    });
+  });
+  document.getElementById("uni-use-signin").addEventListener("click", async function () {
+    var out = await uniResult(await db.rpc("use_signin_university_email"));
+    if (!out) return;
+    profile = (await db.from("profiles").select("*").eq("id", uid).single()).data || profile;
+    showUni(false);
+  });
+  document.getElementById("uni-send").addEventListener("click", async function () {
+    var addr = document.getElementById("uni_email").value.trim();
+    if (!UNI.test(addr)) { uniSay("Please use a university email address, for example one ending in .ac.uk or .edu."); return; }
+    uniSay("Sending…");
+    var out = await uniResult(await db.rpc("request_university_code", { addr: addr }));
+    if (!out) return;
+    document.getElementById("uni-step2").hidden = false;
+    uniSay("We’re emailing a code to <strong>" + esc(out.email) + "</strong>. Type it in below.");
+    document.getElementById("uni_code").focus();
+  });
+  document.getElementById("uni-confirm").addEventListener("click", async function () {
+    var out = await uniResult(await db.rpc("confirm_university_code", { given: document.getElementById("uni_code").value }));
+    if (!out) return;
+    profile = (await db.from("profiles").select("*").eq("id", uid).single()).data || profile;
+    showUni(false);
+  });
 
   document.getElementById("profile-form").addEventListener("submit", async function (e) {
     e.preventDefault();
@@ -350,7 +388,7 @@
     var row = {
       full_name: document.getElementById("full_name").value.trim(),
       name_visibility: picked("vis"),
-      university: document.getElementById("university").value.trim(),
+      same_university_only: document.getElementById("same_uni").checked,
       experience: picked("experience"),
       similar_only: picked("similar") === "yes",
       role: picked("role"),
@@ -372,6 +410,7 @@
       [!row.areas, 'input[name="areas"]', "at least one area"],
       [!row.question, "question", "a question"],
       [row.question === OWN && !row.own_question, "own_question", "a description of your own question"],
+      [row.same_university_only && !(profile && profile.university_verified_at), "same_uni", "your university email, confirmed with a code (or untick the university box)"],
       [!row.meet, 'input[name="meet"]', "how you’d like to meet"],
       [!row.hours, 'input[name="hours"]', "how many hours you can give"],
       [!row.availability, 'input[name="slot"]', "at least one time you’re free"],
@@ -401,30 +440,6 @@
     st.scrollIntoView({ block: "center" });
   });
 
-  document.getElementById("post-form").addEventListener("submit", async function (e) {
-    e.preventDefault();
-    var st = document.getElementById("post-status");
-    var row = {
-      user_id: uid, kind: "write-up", status: "submitted",
-      team_id: document.getElementById("team").value || null,
-      title: document.getElementById("title").value.trim(),
-      body: document.getElementById("body").value.trim(),
-      link: document.getElementById("link").value.trim() || null,
-      coauthors: document.getElementById("coauthors").value.trim() || null
-    };
-    var r = await db.from("posts").insert(row);
-    st.innerHTML = '<p class="msg">' + (r.error ? "Couldn’t send it: " + esc(r.error.message)
-      : "Thanks. We’ll read it and email you once it’s listed on Completed projects.") + "</p>";
-    if (!r.error) { asr.log("shared_project", { title: row.title }); e.target.reset(); loadPosts(); }
-  });
-
-  document.getElementById("posts").addEventListener("click", async function (e) {
-    var id = e.target.getAttribute("data-del");
-    if (!id || !confirm("Delete this project? If it’s listed on the site, it and its comments will be removed.")) return;
-    await db.from("posts").delete().eq("id", id).eq("user_id", uid);
-    loadPosts();
-  });
-
   document.getElementById("signout").addEventListener("click", async function () {
     await db.auth.signOut(); location.href = "index.html";
   });
@@ -436,11 +451,11 @@
   });
 
   asr.log("opened_account");
-  loadProfile(); loadTeams(); loadPosts();
+  loadProfile(); loadTeams();
 })();
 </script>
 <footer class="wrap">
-  Built by Zebedi Casajuana with support from <a href="https://www.eacambridge.org/">EA Cambridge</a>. <a href="questions.html">Questions</a> <a href="check.html">Check your idea</a> <a href="projects.html">Current projects</a> <a href="guide.html">Helpful guide</a> <a href="completed.html">Completed projects</a> <a href="forum.html">Forum</a> <a href="login.html">Sign up</a> <a href="privacy.html">Privacy</a>
+  Built by Zebedi Casajuana with support from <a href="https://www.eacambridge.org/">EA Cambridge</a>. <a href="questions.html">Questions</a> <a href="check.html">Check your idea</a> <a href="projects.html">Current projects</a> <a href="guide.html">Research Guide</a> <a href="completed.html">Completed projects</a> <a href="forum.html">Forum</a> <a href="login.html">Sign up</a> <a href="privacy.html">Privacy</a>
 </footer>
 </body>
 </html>

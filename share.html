@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Share your research | AI Safety Research</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+  fieldset.radios { border: 0; padding: 0; margin: 1.5rem 0 0; }
+  fieldset.radios legend { font-weight: 700; padding: 0; }
+  .radios label { align-items: flex-start; }
+  .radios input { margin-top: 0.3rem; flex: none; }
+  .slots-wrap { overflow-x: auto; margin-top: 0.5rem; }
+  table.slots { border-collapse: collapse; font-size: 0.95rem; }
+  table.slots th, table.slots td { padding: 0.35rem 0.6rem; text-align: center; }
+  table.slots th[scope=row] { text-align: left; font-weight: 400; }
+  table.slots input { width: 1.15rem; height: 1.15rem; }
+  label.check { margin-top: 1.5rem; }
+  .missing { outline: 2px solid var(--ink); outline-offset: 6px; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="supabase-config.js"></script>
+<script src="auth.js"></script>
+<link rel="stylesheet" href="nav.css">
+<script src="nav.js" defer></script>
+</head>
+<body>
+<nav class="wrap streak-nav" aria-label="Site"><svg class="streak" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><defs><filter id="rough-nav" x="-5%" y="-40%" width="110%" height="180%"><feTurbulence type="fractalNoise" baseFrequency="0.004 0.08" numOctaves="2" seed="4" result="edge"/><feDisplacementMap in="SourceGraphic" in2="edge" scale="14" xChannelSelector="R" yChannelSelector="G" result="shape"/></filter></defs><path fill="currentColor" filter="url(#rough-nav)" d="M4 14 C 300 6, 700 4, 996 10 L 994 90 C 700 96, 300 98, 8 92 Z"/></svg><div class="links"><a href="index.html">Home</a><a href="questions.html">Questions</a><a href="check.html">Check your idea</a><a href="projects.html">Current projects</a><a href="guide.html">Research Guide</a><a href="completed.html">Completed projects</a><a href="forum.html">Forum</a><a href="share.html" aria-current="page">Share your research</a><a href="login.html">Sign up</a></div></nav>
+<header class="wrap page-head">
+  <h1>Share your research</h1>
+  <p class="lede">Finished a project? Share it so others can read it, comment on it and build on it.</p>
+</header>
+<main class="wrap" id="app">
+  <section class="card">
+    <h2>Share a completed project</h2>
+    <p class="hint">A write-up, blog post, paper, notebook or code repository all count, including projects that didn’t find what you hoped. We read it before it’s listed on <a href="completed.html">Completed projects</a>, and email you when it is. Want feedback before you’re done? Ask on the <a href="forum.html">forum</a>.</p>
+    <form id="post-form">
+      <label for="title">Title</label>
+      <input type="text" id="title" maxlength="200" required>
+      <label for="link">Link to your work</label>
+      <input type="url" id="link" placeholder="https://">
+      <p class="hint">Make sure anyone with the link can view it.</p>
+      <label for="body">What did you do and find?</label>
+      <textarea id="body" required></textarea>
+      <p class="hint">Two to five sentences is plenty. This is shown on the site.</p>
+      <label for="coauthors">Other authors (optional)</label>
+      <input type="text" id="coauthors" placeholder="Names as they should appear">
+      <p class="hint">Please check they’re happy to be named. You’re shown as the name you chose on <a href="account.html">your account</a>.</p>
+      <label for="team">Which team was it? (optional)</label>
+      <select id="team"><option value="">No team</option></select>
+      <button type="submit">Send for review</button>
+    </form>
+    <div id="post-status" aria-live="polite"></div>
+  </section>
+
+  <section class="card">
+    <h2>Your projects</h2>
+    <ul class="list" id="posts"></ul>
+  </section>
+</main>
+<script>
+(async function () {
+  var app = document.getElementById("app");
+  if (!asr.configured) { asr.notConfigured(app); return; }
+  var session = await asr.session();
+  if (!session) {
+    location.href = "login.html?next=share.html"; return;
+  }
+  var db = asr.client, uid = session.user.id, esc = asr.esc;
+  var STATUS = { "private": "Only you can see this", submitted: "Waiting for review", published: "Listed on Completed projects", rejected: "Not listed" };
+
+  async function loadTeams() {
+    var m = await db.from("team_members").select("team_id").eq("user_id", uid);
+    var ids = (m.data || []).map(function (x) { return x.team_id; });
+    if (!ids.length) return;
+    var t = await db.from("teams").select("id,name").in("id", ids);
+    var sel = document.getElementById("team");
+    (t.data || []).forEach(function (x) { var o = document.createElement("option"); o.value = x.id; o.textContent = x.name; sel.appendChild(o); });
+  }
+
+  async function loadPosts() {
+    var r = await db.from("posts").select("*").eq("user_id", uid).order("created_at", { ascending: false });
+    var ul = document.getElementById("posts");
+    if (!r.data || !r.data.length) { ul.innerHTML = "<li>You haven’t shared a project yet.</li>"; return; }
+    ul.innerHTML = r.data.map(function (p) {
+      var listed = p.status === "published" && p.kind === "write-up";
+      return "<li><strong>" + (listed ? '<a href="completed.html?p=' + p.id + '">' : "") + esc(p.title || (p.kind === "check-in" ? "Check-in" : "Untitled project")) + (listed ? "</a>" : "") + "</strong>" +
+        '<div class="meta">' + (p.kind === "check-in" ? "Old check-in, " : "") + new Date(p.created_at).toLocaleDateString("en-GB") + ". " + STATUS[p.status] + "</div>" +
+        "<p>" + esc(p.body).slice(0, 400) + "</p>" +
+        '<button class="quiet" data-del="' + p.id + '">' + (listed ? "Remove from the site" : "Delete") + "</button></li>";
+    }).join("");
+  }
+
+  document.getElementById("post-form").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    var st = document.getElementById("post-status");
+    var row = {
+      user_id: uid, kind: "write-up", status: "submitted",
+      team_id: document.getElementById("team").value || null,
+      title: document.getElementById("title").value.trim(),
+      body: document.getElementById("body").value.trim(),
+      link: document.getElementById("link").value.trim() || null,
+      coauthors: document.getElementById("coauthors").value.trim() || null
+    };
+    var r = await db.from("posts").insert(row);
+    st.innerHTML = '<p class="msg">' + (r.error ? "Couldn’t send it: " + esc(r.error.message)
+      : "Thanks. We’ll read it and email you once it’s listed on Completed projects.") + "</p>";
+    if (!r.error) { asr.log("shared_project", { title: row.title }); e.target.reset(); loadPosts(); }
+  });
+
+  document.getElementById("posts").addEventListener("click", async function (e) {
+    var id = e.target.getAttribute("data-del");
+    if (!id || !confirm("Delete this project? If it’s listed on the site, it and its comments will be removed.")) return;
+    await db.from("posts").delete().eq("id", id).eq("user_id", uid);
+    loadPosts();
+  });
+
+  asr.log("opened_share");
+  loadTeams(); loadPosts();
+})();
+</script>
+<footer class="wrap">
+  Built by Zebedi Casajuana with support from <a href="https://www.eacambridge.org/">EA Cambridge</a>. <a href="questions.html">Questions</a> <a href="check.html">Check your idea</a> <a href="projects.html">Current projects</a> <a href="guide.html">Research Guide</a> <a href="completed.html">Completed projects</a> <a href="forum.html">Forum</a> <a href="login.html">Sign up</a> <a href="privacy.html">Privacy</a>
+</footer>
+</body>
+</html>
